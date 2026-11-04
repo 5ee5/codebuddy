@@ -52,7 +52,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     // The student's own daily allowance, kept in the database. If it can't be
     // checked, don't spend money.
-    const claim = await claimAiRequest("debug");
+    const claim = await claimAiRequest(guard.supabase, "debug");
     if (!claim) {
       logFailure(ROUTE, "usage_unavailable", 503);
       return jsonResult(failure("unavailable"), 503);
@@ -77,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
       remainingToday: claim.remaining,
     };
     // A failed save is logged but doesn't cost the student their answer.
-    const saved = await recordAiAnswer(claim.requestId, answer, debugRequest);
+    const saved = await recordAiAnswer(guard.supabase, claim.requestId, answer, debugRequest);
     return jsonResult(saved ? { ...answer, historyId: claim.requestId } : answer, 200);
   } finally {
     release();

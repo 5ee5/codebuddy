@@ -2,7 +2,7 @@ import "server-only";
 import { failure } from "@/lib/assistant/errors";
 import type { AssistantRequest, AssistantResult } from "@/lib/assistant/types";
 import { getSupabaseConfig } from "@/lib/auth/config";
-import { getSignedInUser, type SignedInUser } from "@/lib/auth/server";
+import { getRequestContext, type CodeBuddyClient, type SignedInUser } from "@/lib/auth/server";
 import { getServerConfig, type ServerConfig } from "@/lib/server/anthropic";
 
 /*
@@ -23,9 +23,10 @@ export function logFailure(route: string, code: string, status: number, requestI
 
 /**
  * Browsers send `Origin` on cross-site POSTs; reject any that is not this
- * host. The session is a cookie, so this check (with the JSON-only body and
- * `SameSite=Lax` cookies) is what stops other websites from sending requests
- * as the user.
+ * host. The browser's session is a cookie, so this check (with the JSON-only
+ * body and `SameSite=Lax` cookies) is what stops other websites from sending
+ * requests as the user. Native clients send a bearer token instead and no
+ * `Origin`, which passes; another website can't set that header.
  */
 function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
@@ -67,7 +68,7 @@ export interface GuardOptions {
 }
 
 export type GuardResult =
-  | { ok: true; config: ServerConfig; user: SignedInUser; body: unknown }
+  | { ok: true; config: ServerConfig; user: SignedInUser; supabase: CodeBuddyClient; body: unknown }
   | { ok: false; response: Response };
 
 export async function guardAssistantPost(
@@ -94,13 +95,13 @@ export async function guardAssistantPost(
     logFailure(route, "not_configured", 503);
     return reject(jsonResult(failure("not_configured"), 503));
   }
-  const user = await getSignedInUser();
-  if (!user) {
+  const context = await getRequestContext(request);
+  if (!context) {
     return reject(jsonResult(failure("access_denied"), 401));
   }
 
   try {
-    return { ok: true, config, user, body: JSON.parse(raw) };
+    return { ok: true, config, user: context.user, supabase: context.supabase, body: JSON.parse(raw) };
   } catch {
     return reject(jsonResult(failure("invalid_request"), 400));
   }

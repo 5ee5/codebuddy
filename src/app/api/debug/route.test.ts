@@ -22,9 +22,11 @@ vi.mock("@/lib/server/anthropic", async (importOriginal) => ({
  * Sign-in is replaced with a fake too: by default the request comes from a
  * signed-in user; a test can make it anonymous.
  */
-const { getSignedInUser } = vi.hoisted(() => ({ getSignedInUser: vi.fn() }));
-vi.mock("@/lib/auth/server", () => ({ getSignedInUser }));
+const { getRequestContext } = vi.hoisted(() => ({ getRequestContext: vi.fn() }));
+vi.mock("@/lib/auth/server", () => ({ getRequestContext }));
 const USER = { id: "00000000-0000-4000-8000-000000000001", email: "student@example.com" };
+/** Stands in for the client the guard would build from a cookie or bearer token. */
+const SUPABASE = {};
 
 /*
  * The database is faked as well: by default the student has questions left
@@ -116,7 +118,7 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_MODEL", MODEL);
   vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  getSignedInUser.mockReset().mockResolvedValue(USER);
+  getRequestContext.mockReset().mockResolvedValue({ user: USER, supabase: SUPABASE });
   claimAiRequest.mockReset().mockResolvedValue({ ok: true, requestId: HISTORY_ID, remaining: 19 });
   recordAiAnswer.mockReset().mockResolvedValue(true);
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -155,7 +157,7 @@ describe("POST /api/debug: rejected before any paid call", () => {
   );
 
   it("returns 401 when nobody is signed in", async () => {
-    getSignedInUser.mockResolvedValue(null);
+    getRequestContext.mockResolvedValue(null);
     await expectFailure(await post(), 401, "access_denied");
   });
 
@@ -244,8 +246,8 @@ describe("POST /api/debug: model call", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
     expect(body).toMatchObject({ status: "answered", mode: "debug", model: MODEL, historyId: HISTORY_ID });
-    expect(claimAiRequest).toHaveBeenCalledWith("debug");
-    expect(recordAiAnswer).toHaveBeenCalledWith(HISTORY_ID, expect.anything(), {
+    expect(claimAiRequest).toHaveBeenCalledWith(SUPABASE, "debug");
+    expect(recordAiAnswer).toHaveBeenCalledWith(SUPABASE, HISTORY_ID, expect.anything(), {
       mode: "debug",
       language: "python",
       code: STUDENT_CODE,

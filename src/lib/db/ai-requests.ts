@@ -6,7 +6,7 @@ import {
   parseLearnRequest,
   parseLearnResponse,
 } from "@/lib/assistant/validation";
-import { getSupabase } from "@/lib/auth/server";
+import { getSupabase, type CodeBuddyClient } from "@/lib/auth/server";
 import type { AiMode, Json } from "@/lib/db/types";
 
 /*
@@ -27,11 +27,11 @@ export type DailyClaim =
 /**
  * Reserves one AI request for the signed-in user, or reports that today's
  * allowance is used up. `null` means the database couldn't be asked, and the
- * caller should not call the paid API.
+ * caller should not call the paid API. `supabase` must act as the user
+ * making the request (the guard's client), so the daily limit and RLS apply
+ * to the right session, whether it came from a cookie or a bearer token.
  */
-export async function claimAiRequest(mode: AiMode): Promise<DailyClaim | null> {
-  const supabase = await getSupabase();
-  if (!supabase) return null;
+export async function claimAiRequest(supabase: CodeBuddyClient, mode: AiMode): Promise<DailyClaim | null> {
   const { data, error } = await supabase.rpc("claim_ai_request", { p_mode: mode });
   const row = data?.[0];
   if (error || !row) {
@@ -46,12 +46,11 @@ export async function claimAiRequest(mode: AiMode): Promise<DailyClaim | null> {
 
 /** Saves a question and its validated answer to the user's history. */
 export async function recordAiAnswer<R extends LearnRequest | DebugRequest>(
+  supabase: CodeBuddyClient,
   requestId: string,
   answer: AssistantAnswer<R>,
   request: R,
 ): Promise<boolean> {
-  const supabase = await getSupabase();
-  if (!supabase) return false;
   const { data, error } = await supabase.rpc("record_ai_answer", {
     p_request_id: requestId,
     // Plain JSON data that has already been validated.

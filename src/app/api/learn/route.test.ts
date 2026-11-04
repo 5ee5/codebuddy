@@ -21,9 +21,11 @@ vi.mock("@/lib/server/anthropic", async (importOriginal) => ({
  * Sign-in is replaced with a fake too: by default the request comes from a
  * signed-in user; a test can make it anonymous.
  */
-const { getSignedInUser } = vi.hoisted(() => ({ getSignedInUser: vi.fn() }));
-vi.mock("@/lib/auth/server", () => ({ getSignedInUser }));
+const { getRequestContext } = vi.hoisted(() => ({ getRequestContext: vi.fn() }));
+vi.mock("@/lib/auth/server", () => ({ getRequestContext }));
 const USER = { id: "00000000-0000-4000-8000-000000000001", email: "student@example.com" };
+/** Stands in for the client the guard would build from a cookie or bearer token. */
+const SUPABASE = {};
 
 /*
  * The database is faked as well: by default the student has questions left
@@ -89,7 +91,7 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_MODEL", MODEL);
   vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  getSignedInUser.mockReset().mockResolvedValue(USER);
+  getRequestContext.mockReset().mockResolvedValue({ user: USER, supabase: SUPABASE });
   claimAiRequest.mockReset().mockResolvedValue({ ok: true, requestId: HISTORY_ID, remaining: 19 });
   recordAiAnswer.mockReset().mockResolvedValue(true);
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -128,13 +130,13 @@ describe("POST /api/learn: rejected before any paid call", () => {
   );
 
   it("returns 401 when nobody is signed in", async () => {
-    getSignedInUser.mockResolvedValue(null);
+    getRequestContext.mockResolvedValue(null);
     await expectFailure(await post(), 401, "access_denied");
   });
 
   it("doesn't look up the user for a cross-site request", async () => {
     await post(validBody, { headers: { origin: "https://evil.example" } });
-    expect(getSignedInUser).not.toHaveBeenCalled();
+    expect(getRequestContext).not.toHaveBeenCalled();
   });
 
   it("returns 403 for a cross-site request", async () => {
@@ -230,8 +232,9 @@ describe("POST /api/learn: model call", () => {
     });
     expect(Date.parse(body.createdAt)).not.toBeNaN();
     expect(body).toMatchObject({ remainingToday: 19, historyId: HISTORY_ID });
-    expect(claimAiRequest).toHaveBeenCalledWith("learn");
+    expect(claimAiRequest).toHaveBeenCalledWith(SUPABASE, "learn");
     expect(recordAiAnswer).toHaveBeenCalledWith(
+      SUPABASE,
       HISTORY_ID,
       expect.objectContaining({ status: "answered", response: body.response }),
       { mode: "learn", question: "What is a for loop in Python?", level: "beginner", topic: "Loops" },
