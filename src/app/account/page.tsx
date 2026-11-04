@@ -7,9 +7,10 @@ import { FormMessage } from "@/components/auth/form-parts";
 import { PasswordForm } from "@/components/auth/password-form";
 import { Icon } from "@/components/icons";
 import { buttonSecondary, eyebrow, panel } from "@/components/ui/styles";
-import { connectGitHub, disconnectGitHub, signOut } from "@/lib/auth/actions";
+import { connectProvider, disconnectProvider, signOut } from "@/lib/auth/actions";
+import { PROVIDER_LABELS, type OAuthProvider } from "@/lib/auth/oauth";
 import { loginPathFor } from "@/lib/auth/paths";
-import { isGitHubEnabled } from "@/lib/auth/providers";
+import { enabledProviders } from "@/lib/auth/providers";
 import { getSignedInUser, getSupabase } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
@@ -27,45 +28,77 @@ async function SignedInAs() {
   );
 }
 
-/** Results of connecting GitHub, from `?github=` (set by /auth/callback and the actions). */
-const GITHUB_MESSAGES: Record<string, { message: string; ok?: boolean }> = {
-  connected: { message: "GitHub is connected. Next time you can use “Sign in with GitHub”.", ok: true },
-  taken: { message: "That GitHub account is already connected to another CodeBuddy account." },
-  failed: { message: "Connecting GitHub didn’t work. Try again in a little while." },
-  disconnect_failed: { message: "GitHub couldn’t be disconnected right now. Try again in a little while." },
-};
+/** Results of connecting a provider, from `?github=` or `?google=` (set by /auth/callback and the actions). */
+function messageFor(label: string, status: string): { message: string; ok?: boolean } | undefined {
+  switch (status) {
+    case "connected":
+      return { message: `${label} is connected. Next time you can use “Sign in with ${label}”.`, ok: true };
+    case "taken":
+      return { message: `That ${label} account is already connected to another CodeBuddy account.` };
+    case "failed":
+      return { message: `Connecting ${label} didn’t work. Try again in a little while.` };
+    case "disconnect_failed":
+      return { message: `${label} couldn’t be disconnected right now. Try again in a little while.` };
+  }
+}
 
-/** Connect or disconnect GitHub. Shown only once GitHub sign-in is switched on in Supabase. */
-async function GitHubConnection({ searchParams }: { searchParams: Promise<{ github?: string | string[] }> }) {
-  const [enabled, supabase, { github: status }] = await Promise.all([isGitHubEnabled(), getSupabase(), searchParams]);
-  if (!enabled || !supabase) return null;
-  const { data } = await supabase.auth.getUserIdentities();
-  const identity = data?.identities.find((i) => i.provider === "github");
-  const username = typeof identity?.identity_data?.user_name === "string" ? identity.identity_data.user_name : null;
-  const result = typeof status === "string" ? GITHUB_MESSAGES[status] : undefined;
+/** Who the provider says the student is: GitHub gives a username, Google an email address. */
+function connectedAs(provider: OAuthProvider, data: Record<string, unknown> | undefined): string | null {
+  if (provider === "github") return typeof data?.user_name === "string" ? `@${data.user_name}` : null;
+  return typeof data?.email === "string" ? data.email : null;
+}
+
+/** Connect or disconnect one provider. Shown only once it is switched on in Supabase. */
+function ProviderConnection({
+  provider,
+  identity,
+  status,
+}: {
+  provider: OAuthProvider;
+  identity: { identity_data?: Record<string, unknown> } | undefined;
+  status: string | string[] | undefined;
+}) {
+  const label = PROVIDER_LABELS[provider];
+  const who = connectedAs(provider, identity?.identity_data);
+  const result = typeof status === "string" ? messageFor(label, status) : undefined;
 
   return (
-    <section aria-labelledby="github-title" className={`${panel} flex flex-col gap-4 p-5`}>
+    <section aria-labelledby={`${provider}-title`} className={`${panel} flex flex-col gap-4 p-5`}>
       <div>
-        <h2 id="github-title" className="flex items-center gap-2 text-lg font-semibold">
-          <Icon name="github" className="size-5" />
-          GitHub
+        <h2 id={`${provider}-title`} className="flex items-center gap-2 text-lg font-semibold">
+          <Icon name={provider} className="size-5" />
+          {label}
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">
           {identity
-            ? `Connected${username ? ` as @${username}` : ""}. You can sign in with GitHub or with your password.`
-            : "Connect your GitHub account to sign in with one click. Your password keeps working too."}
+            ? `Connected${who ? ` as ${who}` : ""}. You can sign in with ${label} or with your password.`
+            : `Connect your ${label} account to sign in with one click. Your password keeps working too.`}
         </p>
       </div>
       <FormMessage message={result?.message} ok={result?.ok} />
-      <form action={identity ? disconnectGitHub : connectGitHub}>
+      <form action={identity ? disconnectProvider : connectProvider}>
+        <input type="hidden" name="provider" value={provider} />
         <button type="submit" className={buttonSecondary}>
-          <Icon name="github" className="size-4" />
-          {identity ? "Disconnect GitHub" : "Connect GitHub"}
+          <Icon name={provider} className="size-4" />
+          {identity ? `Disconnect ${label}` : `Connect ${label}`}
         </button>
       </form>
     </section>
   );
+}
+
+async function ProviderConnections({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [providers, supabase, query] = await Promise.all([enabledProviders(), getSupabase(), searchParams]);
+  if (providers.length === 0 || !supabase) return null;
+  const { data } = await supabase.auth.getUserIdentities();
+  return providers.map((provider) => (
+    <ProviderConnection
+      key={provider}
+      provider={provider}
+      identity={data?.identities.find((i) => i.provider === provider)}
+      status={query[provider]}
+    />
+  ));
 }
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
@@ -90,7 +123,7 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
         <Icon name="arrowRight" className="size-4 text-muted" />
       </Link>
       <Suspense fallback={null}>
-        <GitHubConnection searchParams={searchParams} />
+        <ProviderConnections searchParams={searchParams} />
       </Suspense>
       <PasswordForm />
       <form action={signOut}>

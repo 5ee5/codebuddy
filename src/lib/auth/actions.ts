@@ -13,6 +13,7 @@ import {
   sendPasswordResetEmail,
   type LinkType,
 } from "@/lib/auth/email-links";
+import { parseProvider, type OAuthProvider } from "@/lib/auth/oauth";
 import { siteOriginFrom } from "@/lib/auth/origin";
 import { LOGIN_PATH, loginPathFor, safeNextPath } from "@/lib/auth/paths";
 import { createSupabaseClient, getSignedInUser, getSupabase } from "@/lib/auth/server";
@@ -230,64 +231,74 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
   redirect(LINK_NEXT[type]);
 }
 
-/** This site's public address, for the link GitHub sends people back to. */
+/** This site's public address, for the link the provider sends people back to. */
 async function siteOrigin(): Promise<string> {
   const h = await headers();
   return siteOriginFrom((name) => h.get(name));
 }
 
-function callbackUrl(origin: string, next: string): string {
-  return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
+function callbackUrl(origin: string, next: string, provider: OAuthProvider): string {
+  return `${origin}/auth/callback?next=${encodeURIComponent(next)}&provider=${provider}`;
+}
+
+/** The provider named by a form's hidden field, or back to the login page if it isn't one we know. */
+function providerFrom(formData: FormData): OAuthProvider {
+  const provider = parseProvider(formData.get("provider"));
+  if (!provider) redirect(`${LOGIN_PATH}?error=failed`);
+  return provider;
 }
 
 /**
- * Sends the visitor to GitHub. Only GitHub accounts already connected to a
+ * Sends the visitor to GitHub or Google. Only accounts already connected to a
  * CodeBuddy account get in: public sign-up stays off in Supabase, so new
  * students still need the class code first.
  */
-export async function signInWithGitHub(formData: FormData): Promise<void> {
+export async function signInWithProvider(formData: FormData): Promise<void> {
+  const provider = providerFrom(formData);
   const supabase = await getSupabase();
-  if (!supabase) redirect(`${LOGIN_PATH}?error=github_failed`);
+  if (!supabase) redirect(`${LOGIN_PATH}?error=${provider}_failed`);
   const next = safeNextPath(formData.get("next"));
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "github",
-    options: { redirectTo: callbackUrl(await siteOrigin(), next) },
+    provider,
+    options: { redirectTo: callbackUrl(await siteOrigin(), next, provider) },
   });
   if (error || !data.url) {
-    logAuthFailure("github-sign-in", error?.code ?? error?.status);
-    redirect(`${LOGIN_PATH}?error=github_failed`);
+    logAuthFailure(`${provider}-sign-in`, error?.code ?? error?.status);
+    redirect(`${LOGIN_PATH}?error=${provider}_failed`);
   }
   redirect(data.url);
 }
 
-/** Connects the signed-in user's GitHub account, so they can sign in with it later. */
-export async function connectGitHub(): Promise<void> {
+/** Connects the signed-in user's GitHub or Google account, so they can sign in with it later. */
+export async function connectProvider(formData: FormData): Promise<void> {
+  const provider = providerFrom(formData);
   const user = await getSignedInUser();
   const supabase = user && (await getSupabase());
   if (!supabase) redirect(loginPathFor("/account"));
   const { data, error } = await supabase.auth.linkIdentity({
-    provider: "github",
-    options: { redirectTo: callbackUrl(await siteOrigin(), "/account?github=connected") },
+    provider,
+    options: { redirectTo: callbackUrl(await siteOrigin(), `/account?${provider}=connected`, provider) },
   });
   if (error || !data.url) {
-    logAuthFailure("github-connect", error?.code ?? error?.status);
-    redirect("/account?github=failed");
+    logAuthFailure(`${provider}-connect`, error?.code ?? error?.status);
+    redirect(`/account?${provider}=failed`);
   }
   redirect(data.url);
 }
 
-/** Removes the GitHub connection; signing in with email and password still works. */
-export async function disconnectGitHub(): Promise<void> {
+/** Removes a connection; signing in with email and password still works. */
+export async function disconnectProvider(formData: FormData): Promise<void> {
+  const provider = providerFrom(formData);
   const user = await getSignedInUser();
   const supabase = user && (await getSupabase());
   if (!supabase) redirect(loginPathFor("/account"));
   const { data } = await supabase.auth.getUserIdentities();
-  const github = data?.identities.find((identity) => identity.provider === "github");
-  if (github) {
-    const { error } = await supabase.auth.unlinkIdentity(github);
+  const identity = data?.identities.find((i) => i.provider === provider);
+  if (identity) {
+    const { error } = await supabase.auth.unlinkIdentity(identity);
     if (error) {
-      logAuthFailure("github-disconnect", error.code ?? error.status);
-      redirect("/account?github=disconnect_failed");
+      logAuthFailure(`${provider}-disconnect`, error.code ?? error.status);
+      redirect(`/account?${provider}=disconnect_failed`);
     }
   }
   refresh();

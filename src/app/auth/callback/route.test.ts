@@ -41,20 +41,31 @@ describe("GET /auth/callback", () => {
     expect(location(await callback("code=abc&next=%2F%2Fevil.example"))).toBe("/");
   });
 
-  it("explains that an unknown GitHub account needs the class code first", async () => {
-    const res = await callback("error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed");
-    expect(location(res)).toBe("/login?error=github_not_connected");
+  it.each([
+    ["github", "GitHub"],
+    ["google", "Google"],
+  ])("explains that an unknown %s account needs the class code first", async (provider) => {
+    const res = await callback(
+      `provider=${provider}&error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed`,
+    );
+    expect(location(res)).toBe(`/login?error=${provider}_not_connected`);
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
-  it("reports a GitHub account already connected to someone else on the Account page", async () => {
-    const res = await callback("next=%2Faccount%3Fgithub%3Dconnected&error=server_error&error_code=identity_already_exists");
-    expect(location(res)).toBe("/account?github=taken");
+  it.each(["github", "google"])("reports a %s account already connected to someone else on the Account page", async (provider) => {
+    const res = await callback(
+      `next=%2Faccount%3F${provider}%3Dconnected&provider=${provider}&error=server_error&error_code=identity_already_exists`,
+    );
+    expect(location(res)).toBe(`/account?${provider}=taken`);
   });
 
   it.each([
-    ["a missing code", "next=%2F", "/login?error=github_failed"],
-    ["a missing code while connecting", "next=%2Faccount%3Fgithub%3Dconnected", "/account?github=failed"],
+    ["a missing code", "next=%2F&provider=github", "/login?error=github_failed"],
+    ["a missing Google code", "next=%2F&provider=google", "/login?error=google_failed"],
+    ["a missing code while connecting", "next=%2Faccount%3Fgithub%3Dconnected&provider=github", "/account?github=failed"],
+    ["a missing Google code while connecting", "next=%2Faccount%3Fgoogle%3Dconnected&provider=google", "/account?google=failed"],
+    ["a link from before Google was added (no provider)", "next=%2F", "/login?error=github_failed"],
+    ["an unknown provider", "next=%2F&provider=facebook", "/login?error=github_failed"],
   ])("handles %s", async (_label, query, target) => {
     expect(location(await callback(query))).toBe(target);
   });

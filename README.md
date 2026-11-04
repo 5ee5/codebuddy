@@ -82,7 +82,7 @@ src/
 │   ├── learn/ debug/ practice/   Mode pages
 │   ├── login/ signup/ account/   Sign-in, sign-up and account pages
 │   ├── forgot-password/ reset-password/   Password reset
-│   ├── auth/callback/    Where GitHub sign-in returns to
+│   ├── auth/callback/    Where GitHub and Google sign-in return to
 │   ├── auth/confirm/     Where links in emails open
 │   ├── history/          Saved Learn and Debug answers
 │   ├── privacy/ goodbye/ Privacy page; the page shown after account deletion
@@ -94,7 +94,7 @@ src/
 │   └── ui/               Reusable pieces: code editor, code block, copy button, fields
 ├── lib/
 │   ├── assistant/        Shared request/response types, validation and the browser client
-│   ├── auth/             Supabase sign-in: session helpers, Server Actions, sign-up, GitHub, protected paths
+│   ├── auth/             Supabase sign-in: session helpers, Server Actions, sign-up, GitHub and Google, protected paths
 │   ├── db/               Database access: daily allowance, history, Practice progress, table types
 │   ├── email/            Confirmation and password-reset emails, sent through Resend
 │   ├── server/           Server-only code: configuration, request checks, usage cap, Claude calls, prompts
@@ -149,7 +149,7 @@ Responses are JSON, either an answer or an error with a short, user-friendly mes
   - With emails set up, new accounts only work once the email address is confirmed. Without them, addresses aren't verified: a student who mistypes theirs can still sign in with it, but nothing is ever sent to it.
   - Email links always point to the configured site address, never to one taken from the request, so a forged `Host` header can't redirect someone's reset link. They open `/auth/confirm`, which asks for one click before using the link, because school mail systems often open links automatically to scan them.
   - "Forgot your password?" and "Send it again" give the same reply whether or not the account exists, and allow 20 requests per network address per hour.
-  - GitHub sign-in only works for GitHub accounts already connected to a CodeBuddy account (or with the same email). Because public sign-up is off, Supabase refuses to create new accounts through GitHub, so the class code can't be skipped that way.
+  - GitHub and Google sign-in only work for accounts already connected to a CodeBuddy account (or with the same email). Because public sign-up is off, Supabase refuses to create new accounts through them, so the class code can't be skipped that way.
   - The session cookie is `httpOnly` and `SameSite=Lax`, so page scripts can't read it and other websites can't use it to send requests. The API routes also reject requests from other origins.
   - Over plain HTTP, for example on a local network, passwords and session cookies can be read from network traffic. Serve the app over HTTPS.
 - **Usage cap:** each student can ask 20 questions in any 24 hours (enforced in the database). On top of that, the server allows a limited number of AI requests per hour and at the same time, shared by all users.
@@ -167,7 +167,7 @@ The tests run in Node and replace the Anthropic client with a mock. **They don't
 - the browser client;
 - the daily allowance and history in the API routes (with the database faked);
 - sign-in, sign-up with the class code, and its rate limits;
-- GitHub sign-in and connecting GitHub, including the `/auth/callback` route;
+- GitHub and Google sign-in and connecting them, including the `/auth/callback` route;
 - confirmation and password-reset emails, and the links in them (with Resend faked);
 - account deletion and safe redirects after sign-in;
 - Practice progress checks, and that the database's exercise list and limit match the code;

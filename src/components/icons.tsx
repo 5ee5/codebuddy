@@ -119,6 +119,12 @@ const paths = {
       <path d="M9 18c-4.51 2-5-2-7-2" />
     </>
   ),
+  // A "G" drawn as one open arc and a bar, in the same stroke style as the rest.
+  google: (
+    <>
+      <path d="M18.1 7.2A8 8 0 1 0 20 12h-8" />
+    </>
+  ),
   signOut: (
     <>
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

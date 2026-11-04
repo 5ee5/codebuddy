@@ -37,6 +37,13 @@ Learn and Debug are only for signed-in users. Students create their own account 
 
    The GitHub buttons appear by themselves once the provider is on (CodeBuddy checks every few minutes).
 
+6. Optional, **Sign in with Google**. It works exactly like GitHub: students connect Google on their Account page, then sign in with it. New students still need the class code first. To switch it on:
+   1. In the [Google Cloud Console](https://console.cloud.google.com), create a project, then set up the **OAuth consent screen** (audience **External**, your app name and a support email). The basic `openid`, `email` and `profile` scopes are all CodeBuddy needs, and they don't need Google's review. Publish the app so anyone can sign in, not only listed test users.
+   2. Under **Clients**, create an **OAuth client ID** of type **Web application**, with `https://<your-project-ref>.supabase.co/auth/v1/callback` as the authorized redirect URI. Copy the client ID and secret.
+   3. In Supabase, open **Authentication → Sign In / Providers → Google**, switch it on and paste them in. **Allow manual linking** and the redirect URLs from the GitHub steps apply here too.
+
+   The Google buttons appear by themselves once the provider is on, the same as GitHub's. Google sign-in is free.
+
 Keep public sign-up switched off in Supabase (step 2). CodeBuddy creates sign-up accounts itself with the secret key, and only when the class code is right, so the code can't be skipped by calling Supabase directly.
 
 ### Set up emails (optional)
@@ -118,8 +125,8 @@ If any variable is missing, the pages still load. Learn and Debug then answer wi
 | `/practice` | Practice mode (answers checked locally, not connected to the AI) |
 | `/login` | Sign in with email and password |
 | `/signup` | Create an account with the class code |
-| `/auth/callback` | Where GitHub sign-in and "Connect GitHub" return to |
-| `/account` | Shows who is signed in; connect GitHub, change password, sign out, delete the account |
+| `/auth/callback` | Where GitHub and Google sign-in, and "Connect" on the Account page, return to |
+| `/account` | Shows who is signed in; connect GitHub or Google, change password, sign out, delete the account |
 | `/history` | Your saved Learn and Debug answers from the last 90 days |
 | `/history/<id>` | One saved answer |
 | `/privacy` | What is stored, who processes it, for how long, and how to delete it |

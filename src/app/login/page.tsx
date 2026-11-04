@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { GitHubSignInButton } from "@/components/auth/github-button";
 import { LoginForm } from "@/components/auth/login-form";
+import { ProviderSignInButton } from "@/components/auth/provider-button";
 import { eyebrow, panel } from "@/components/ui/styles";
-import { isGitHubEnabled } from "@/lib/auth/providers";
+import { PROVIDER_LABELS } from "@/lib/auth/oauth";
+import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = {
   title: "Sign in",
 };
 
-/** Shown only once GitHub sign-in is switched on in Supabase. */
-async function GitHubSignIn() {
-  if (!(await isGitHubEnabled())) return null;
+/** One button per provider that is switched on in Supabase; nothing at all until one is. */
+async function ProviderSignIn() {
+  const providers = await enabledProviders();
+  if (providers.length === 0) return null;
+  const names = providers.map((provider) => PROVIDER_LABELS[provider]).join(" or ");
   return (
     <div className="flex flex-col gap-3">
       <p className="flex items-center gap-3 text-xs text-muted uppercase before:h-px before:grow before:bg-line after:h-px after:grow after:bg-line">
         or
       </p>
-      <GitHubSignInButton />
-      <p className="text-xs leading-relaxed text-muted">
-        Works once you’ve connected GitHub on your Account page.
-      </p>
+      {providers.map((provider) => (
+        <ProviderSignInButton key={provider} provider={provider} />
+      ))}
+      <p className="text-xs leading-relaxed text-muted">Works once you’ve connected {names} on your Account page.</p>
     </div>
   );
 }
@@ -54,7 +57,7 @@ export default function LoginPage() {
         </Link>
       </p>
       <Suspense fallback={null}>
-        <GitHubSignIn />
+        <ProviderSignIn />
       </Suspense>
       <p className="text-sm text-muted">
         <Link href="/privacy" className="font-semibold text-ink underline underline-offset-4">

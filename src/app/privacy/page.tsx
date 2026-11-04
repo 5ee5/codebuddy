@@ -64,6 +64,11 @@ export default function PrivacyPage() {
           Disconnecting GitHub on the Account page removes them.
         </p>
         <p>
+          <strong>Google, if you connect it:</strong> your Google name, profile picture link and the
+          email address on your Google account, so you can sign in with Google. Disconnecting Google
+          on the Account page removes them.
+        </p>
+        <p>
           <strong>Learn and Debug:</strong> your questions, the code and problem descriptions you send,
           CodeBuddy’s answers, and when you asked. They make up your{" "}
           <Link href="/history" className={link}>
@@ -105,6 +110,14 @@ export default function PrivacyPage() {
           knows that you used it to sign in here. See{" "}
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" className={link}>
             GitHub’s privacy statement
+          </a>
+          .
+        </p>
+        <p>
+          <strong>Google</strong>, if you sign in with it, confirms who you are to CodeBuddy and
+          knows that you used it to sign in here. See{" "}
+          <a href="https://policies.google.com/privacy" className={link}>
+            Google’s privacy policy
           </a>
           .
         </p>
