@@ -16,8 +16,8 @@ interface PasswordFormProps {
 
 /** New password, typed twice: on the Account page, and after a password-reset link. */
 export function PasswordForm({
-  title = "Change your password",
-  description = "If someone gave you your first password, replace it with one only you know.",
+  title = "Set or change your password",
+  description = "Signed in with Google or GitHub? Set a password here to use as well. If someone gave you your first password, replace it with one only you know.",
 }: PasswordFormProps) {
   const [state, formAction, pending] = useActionState(changePassword, INITIAL);
 
@@ -67,7 +67,7 @@ export function PasswordForm({
         </Field>
         <FormMessage message={state.message} ok={state.ok} />
       </div>
-      <SubmitButton pending={pending} label="Change password" pendingLabel="Saving…" />
+      <SubmitButton pending={pending} label="Save password" pendingLabel="Saving…" />
     </form>
   );
 }
