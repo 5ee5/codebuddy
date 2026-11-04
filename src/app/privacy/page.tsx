@@ -160,10 +160,12 @@ export default function PrivacyPage() {
           <Link href="/account" className={link}>
             Account
           </Link>{" "}
-          page. That removes your account, history and Practice progress straight away.
+          page. That removes your account, history and Practice progress straight away. The same
+          page has a <strong>Download my data</strong> button, which gives you a copy of what
+          CodeBuddy stores about you.
         </p>
         <p>
-          For anything else, such as a copy of your data or a correction, email{" "}
+          For anything else, such as a correction, email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
             {CONTACT_EMAIL}
           </a>

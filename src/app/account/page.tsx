@@ -126,6 +126,23 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
         <ProviderConnections searchParams={searchParams} />
       </Suspense>
       <PasswordForm />
+      <section aria-labelledby="export-title" className={`${panel} flex flex-col gap-4 p-5`}>
+        <div>
+          <h2 id="export-title" className="flex items-center gap-2 text-lg font-semibold">
+            <Icon name="download" className="size-5" />
+            Download your data
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            A file with your account details, your saved Learn and Debug history and your Practice
+            progress. Your password isn’t in it.
+          </p>
+        </div>
+        {/* A plain link, not <Link>: it's a file, so it must not be prefetched or handled by the router. */}
+        <a href="/account/export" download className={buttonSecondary}>
+          <Icon name="download" className="size-4" />
+          Download my data
+        </a>
+      </section>
       <form action={signOut}>
         <button type="submit" className={buttonSecondary}>
           <Icon name="signOut" className="size-4" />

@@ -126,7 +126,8 @@ If any variable is missing, the pages still load. Learn and Debug then answer wi
 | `/login` | Sign in with email and password |
 | `/signup` | Create an account with the class code |
 | `/auth/callback` | Where GitHub and Google sign-in, and "Connect" on the Account page, return to |
-| `/account` | Shows who is signed in; connect GitHub or Google, change password, sign out, delete the account |
+| `/account` | Shows who is signed in; connect GitHub or Google, change password, download your data, sign out, delete the account |
+| `/account/export` | Downloads the signed-in student's data as a JSON file |
 | `/history` | Your saved Learn and Debug answers from the last 90 days |
 | `/history/<id>` | One saved answer |
 | `/privacy` | What is stored, who processes it, for how long, and how to delete it |

@@ -62,6 +62,7 @@ CodeBuddy has three modes. **Learn and Debug are connected to Claude. Practice c
 ### History and daily allowance
 
 - Every Learn and Debug answer is saved to your **History** (`/history`) for 90 days. You can reopen an answer, delete one, or clear everything.
+- **Download my data** on the Account page gives a JSON file with the student's account details, history and Practice progress (never the password).
 - Each student can ask **20 Learn or Debug questions in any 24 hours**. After an answer, CodeBuddy shows how many are left. Deleting history doesn't give questions back.
 
 ### Across the app
