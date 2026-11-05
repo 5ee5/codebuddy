@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .tile { fill: #1d1c19; }
+    .prompt { fill: none; stroke: #fffdf8; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .cursor { fill: #ffe17a; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #eeebe3; }
+      .prompt { stroke: #1a1916; }
+      .cursor { fill: #5b4a0f; }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7" />
+  <path class="prompt" d="m9 11 5 5-5 5" />
+  <rect class="cursor" x="16.5" y="19" width="8" height="3" rx="1" />
+</svg>
