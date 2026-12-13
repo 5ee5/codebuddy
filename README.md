@@ -12,12 +12,11 @@ It started as a final school project, *„Mākslīgā intelekta programmēšanas
 
 ![Home page](docs/screenshots/home.png)
 
-![Practice: a checked answer](docs/screenshots/practice.png)
-
-<!-- Add these images to docs/screenshots/, then move them above this comment.
 ![Learn: an explained concept](docs/screenshots/learn.png)
-![Debug: a diagnosis with corrected code](docs/screenshots/debug.png)
--->
+
+![Debug: a diagnosis of the example error](docs/screenshots/debug.png)
+
+![Practice: a checked answer](docs/screenshots/practice.png)
 
 ## Features
 
