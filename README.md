@@ -8,6 +8,15 @@ It started as a final school project, *„Mākslīgā intelekta programmēšanas
 
 **Live:** [codebuddy.5ee5.dev](https://codebuddy.5ee5.dev). Home and Practice are open to everyone. Learn and Debug need an account, which students create with their class code.
 
+## Screenshots
+
+<!-- Add the images to docs/screenshots/, then remove these comment markers.
+![Home page](docs/screenshots/home.png)
+![Learn: an explained concept](docs/screenshots/learn.png)
+![Debug: a diagnosis with corrected code](docs/screenshots/debug.png)
+![Practice: a checked answer](docs/screenshots/practice.png)
+-->
+
 ## Features
 
 CodeBuddy has three modes. **Learn and Debug are connected to Claude. Practice checks answers locally, without AI.**
@@ -84,6 +93,7 @@ src/
 │   ├── api/debug/        POST /api/debug
 │   ├── learn/ debug/ practice/   Mode pages
 │   ├── login/ signup/ account/   Sign-in, sign-up and account pages
+│   ├── account/export/   GET /account/export: "Download my data"
 │   ├── forgot-password/ reset-password/   Password reset
 │   ├── auth/callback/    Where GitHub and Google sign-in return to
 │   ├── auth/confirm/     Where links in emails open
@@ -132,11 +142,16 @@ supabase/
 |---|---|
 | `POST /api/learn` | Answers a Learn question |
 | `POST /api/debug` | Diagnoses a Debug submission |
+| `GET /account/export` | Downloads the signed-in student's data as a JSON file ("Download my data") |
 
-Both endpoints:
+The two API endpoints:
 - accept JSON only;
-- accept requests from the app's own pages only, not from other websites;
-- require a signed-in user. The session is a cookie that the browser sends automatically, and the server verifies it with Supabase.
+- reject requests that a browser sends from another website (a different `Origin`);
+- require a signed-in user, identified in one of two ways (`getRequestContext` in `src/lib/auth/server.ts`):
+  - the session cookie, which the browser sends automatically;
+  - an `Authorization: Bearer <access token>` header with a Supabase access token, for clients other than the browser. These send no `Origin`, and another website can't set this header.
+
+  Either way, the server verifies the session with Supabase, and every database call runs as that student under row-level security. `GET /account/export` accepts the same two kinds of sign-in.
 
 Responses are JSON, either an answer or an error with a short, user-friendly message. If something fails, the error message never includes provider details, stack traces or secrets. There is no API endpoint for Practice.
 
@@ -146,7 +161,7 @@ Responses are JSON, either an answer or an error with a short, user-friendly mes
 - **Code is never executed.** CodeBuddy sends Debug code to Claude for analysis only, and Practice answers are checked by reading them in the browser. Nothing is run or compiled, and the app says so in Debug answers and Practice results.
 - **Submitted text goes to Anthropic.** Learn questions and Debug code and descriptions are sent to the Anthropic API for processing. Don't paste secrets or private data into the forms.
 - **API key:** it's kept on the server and is never sent to the browser, logged or returned in responses.
-- **Accounts:** sign-in uses Supabase Auth with email and password. Accounts come from sign-up with the class code, or are created by the teacher in Supabase.
+- **Accounts:** sign-in uses Supabase Auth with email and password, or with GitHub or Google once they're connected. Accounts come from sign-up with the class code, or are created by the teacher in Supabase.
   - Public sign-up is off in Supabase. CodeBuddy creates sign-up accounts itself with the secret key, and only when the class code is right, so the code can't be skipped by calling Supabase directly.
   - Sign-up allows about 10 wrong class codes per network address per hour, and 60 new accounts per hour in total. Both limits are kept in memory and reset when the server restarts.
   - With emails set up, new accounts only work once the email address is confirmed. Without them, addresses aren't verified: a student who mistypes theirs can still sign in with it, but nothing is ever sent to it.
@@ -159,20 +174,21 @@ Responses are JSON, either an answer or an error with a short, user-friendly mes
   - The cap is kept in memory, so it resets when the server restarts and isn't shared between multiple server instances.
   - Requests are never retried automatically, to avoid unexpected charges.
 - **Stored data:** Learn questions, Debug code and descriptions, and the answers are stored in Supabase for 90 days. Practice drafts and progress are kept until the account is deleted. The `/privacy` page explains this to students.
-- **Account deletion:** students can delete their own account on the Account page after entering their password again. It removes the account, history and Practice progress at once. The Supabase secret key is used only in `src/lib/auth/admin.ts`, for this and for sign-up.
+- **Account deletion:** students can delete their own account on the Account page after entering their password again. It removes the account, history and Practice progress at once. The Supabase secret key is used only in `src/lib/auth/admin.ts`: for this, for sign-up, and to create the one-time links in confirmation and password-reset emails.
 - **Built for a single class.** It's designed to run as one server instance (the in-memory limits above assume that), and it hasn't had an independent security review.
 
 ### Tests
 
 The tests run in Node and replace the Anthropic client with a mock. **They don't need an API key and never spend credits.** They cover:
 - request and response validation;
-- the API routes' security checks and error handling;
+- the API routes' security checks and error handling, and sign-in with a session cookie or a bearer token;
 - the browser client;
 - the daily allowance and history in the API routes (with the database faked);
 - sign-in, sign-up with the class code, and its rate limits;
 - GitHub and Google sign-in and connecting them, including the `/auth/callback` route;
 - confirmation and password-reset emails, and the links in them (with Resend faked);
 - account deletion and safe redirects after sign-in;
+- "Download my data" and its `/account/export` route;
 - Practice progress checks, and that the database's exercise list and limit match the code;
 - code formatting and copying;
 - the answer views and the Debug session state.
@@ -200,6 +216,5 @@ Possible improvements, planned or under consideration (not implemented yet):
 
 - Full verification for every Practice solution. This would need a real sandbox, such as Pyodide or a JavaScript interpreter in an isolated worker or iframe with time limits and no network access, or an isolated server-side runner.
 - AI feedback for Practice solutions. The response format is already defined in the code, but nothing produces it yet.
-- A "download my data" button (for now, students ask by email, as the privacy page says).
 - A teacher view of students' progress.
 - Streaming AI answers, so long Debug answers appear progressively instead of after a wait.
