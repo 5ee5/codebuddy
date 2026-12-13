@@ -1,5 +1,7 @@
 # CodeBuddy
 
+[![CI](https://github.com/5ee5/codebuddy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/5ee5/codebuddy/actions/workflows/ci.yml)
+
 CodeBuddy is an AI programming tutor for beginners. It helps students understand programming concepts, work out why their code doesn't behave as expected, and practise with small exercises. It explains things the way a patient teacher would: in plain language, at the learner's level, and with the reasoning behind each answer.
 
 It started as a final school project, *„Mākslīgā intelekta programmēšanas asistents iesācējiem”* (AI programming assistant for beginners), and is built with Next.js and Anthropic's Claude models.
@@ -174,6 +176,8 @@ The tests run in Node and replace the Anthropic client with a mock. **They don't
 - Practice progress checks, and that the database's exercise list and limit match the code;
 - code formatting and copying;
 - the answer views and the Debug session state.
+
+GitHub Actions runs lint, the tests and a production build on every push and pull request to `main` (`.github/workflows/ci.yml`).
 
 ## Technology stack
 
