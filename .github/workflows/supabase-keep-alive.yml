@@ -1,0 +1,39 @@
+# The free Supabase plan pauses a project after about a week without database
+# activity. This calls the read-only `keep_alive()` function (see
+# supabase/migrations/20261213120000_keep_alive.sql) every three days with the
+# publishable key, so the database runs a real query. A failed run emails the
+# repository owner.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call keep_alive()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY}" ]; then
+            echo "::error::Add the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository secrets."
+            exit 1
+          fi
+          body=$(curl --fail-with-body --silent --show-error --max-time 30 --retry 2 \
+            --request POST "${SUPABASE_URL%/}/rest/v1/rpc/keep_alive" \
+            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --header "Content-Type: application/json" \
+            --data '{}') || { echo "::error::The keep-alive request failed: ${body:-no response}"; exit 1; }
+          if [ "${body}" != "1" ]; then
+            echo "::error::Unexpected answer from keep_alive(): ${body}"
+            exit 1
+          fi
+          echo "Supabase answered keep_alive() = 1"

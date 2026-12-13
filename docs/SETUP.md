@@ -66,10 +66,21 @@ History, the daily allowance and Practice progress are stored in your Supabase d
 1. In Supabase, open **SQL Editor → New query**.
 2. Paste `20261026130000_ai_requests_and_practice_progress.sql` and click **Run**.
 3. Paste `20261026130100_delete_old_ai_requests.sql` and click **Run**. It schedules the nightly deletion of history older than 90 days. If it fails with a permissions error, enable **pg_cron** under **Database → Extensions** and run it again.
+4. Paste `20261028120000_largest_number_exercise.sql` and click **Run**. It adds the "Find the biggest" exercise to the list Practice progress accepts.
+5. Paste `20261213120000_keep_alive.sql` and click **Run**. It adds `keep_alive()`, a read-only function that returns `1`, for the keep-alive workflow below.
 
 (With the [Supabase CLI](https://supabase.com/docs/guides/cli), `supabase link` and then `supabase db push` does the same.)
 
 **Run the SQL before you start the app.** Learn and Debug check each student's allowance in the database, and if the tables don't exist they refuse to call Claude.
+
+### Keep the free Supabase project awake
+
+Supabase pauses a free project after about a week without database activity. The **Supabase keep-alive** workflow (`.github/workflows/supabase-keep-alive.yml`) calls `keep_alive()` every three days with the publishable key, so the database runs a real query. To switch it on, add two repository secrets under **Settings → Secrets and variables → Actions**, with the same values as in `.env.local`:
+
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+
+Then open **Actions → Supabase keep-alive → Run workflow** once to check it. A failed run emails you. GitHub turns off scheduled workflows in a public repository after 60 days without commits, and emails a warning first.
 
 ### Run it
 
